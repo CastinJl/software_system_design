@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-音视频发送端（集成：DCT数字水印嵌入 + gmalg SM4国密加密传输）
+音视频发送端
+功能：采集音视频 -> 嵌入 DCT 隐形水印 -> gmalg SM4 加密 -> Socket 传输
 """
 
 import cv2
@@ -12,8 +13,10 @@ import time
 import pyaudio
 import threading
 from sm4_utils import SM4Crypto
-from watermark_utils import DCTWatermark  # 👈 导入水印引擎
-from config import STUDENT_ID
+from watermark_utils import DCTWatermark
+
+# 溯源水印内容 (填入你的学号)
+STUDENT_ID = "2024212057"
 
 class AudioVideoServer:
     def __init__(self, host='0.0.0.0', video_port=9999, audio_port=9998, camera_id=0):
@@ -28,10 +31,9 @@ class AudioVideoServer:
         self.video_server = None
         self.audio_server = None
         
-        # 初始化加解密与水印引擎
         self.sm4 = SM4Crypto()
         self.watermark_engine = DCTWatermark()
-        self.watermark_text = STUDENT_ID  # 溯源水印内容：你的学号
+        self.watermark_text = STUDENT_ID
 
     def setup_camera(self):
         self.cap = cv2.VideoCapture(self.camera_id)
@@ -93,7 +95,7 @@ class AudioVideoServer:
             return
 
         self.running = True
-        print(f"\n等待客户端连接（已开启: DCT水印[{self.watermark_text}] + SM4国密加密）...")
+        print(f"\n等待客户端连接（已开启: DCT水印[{self.watermark_text}] + gmalg SM4国密加密）...")
 
         try:
             video_conn, video_addr = self.video_server.accept()
@@ -109,14 +111,14 @@ class AudioVideoServer:
                 if not ret:
                     break
 
-                # 🏷️ 1. 嵌入频域隐形溯源水印 (学号)
+                # 1. 嵌入频域 DCT 水印 (学号)
                 watermarked_frame = self.watermark_engine.embed(frame, self.watermark_text)
 
-                # 2. 图像压缩编码
+                # 2. JPEG 图像编码
                 _, encoded_frame = cv2.imencode('.jpg', watermarked_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
                 raw_bytes = pickle.dumps(encoded_frame)
 
-                # 🔒 3. SM4 算法加密
+                # 3. gmalg SM4 加密
                 encrypted_video = self.sm4.encrypt(raw_bytes)
 
                 size = struct.pack("<L", len(encrypted_video))
