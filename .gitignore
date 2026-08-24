@@ -168,3 +168,24 @@ pretrained_models/
 speaker_database_ecapa.pkl
 speaker_database_wav2vec2.pkl
 speaker_database_resnet.pkl
+
+
+
+# ==================== 1. 忽略所有生成的媒体与抓拍文件 ====================
+recordings/
+*.jpg
+*.jpeg
+*.png
+*.avi
+*.wav
+*.mp4
+temp_*
+
+# ==================== 2. 忽略本地声纹/人脸数据库缓存 ====================
+*.pkl
+
+# ==================== 3. 忽略 Python 运行缓存与开发工具配置 ====================
+__pycache__/
+*.pyc
+.vscode/
+
